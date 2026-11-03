@@ -795,13 +795,15 @@
         .toolbar {
     position: absolute;
     top: 60px;
-    left: 70%;
-    transform: translateX(-40%);
+    right: 20px;  /* 11-03: 시스템 비계 화면과 같게 오른쪽 기준 (전: left:70% + translateX(-40%) → 1440 이하에서 '초기화' 버튼이 화면 밖) */
+    left: auto;
+    transform: none;
+    max-width: calc(100% - 40px);
     display: flex;
     gap: 8px;
     z-index: 100;
-    flex-wrap: nowrap;  /* wrap을 nowrap으로 변경 */
-    justify-content: flex-start;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 .toolbar-button {
