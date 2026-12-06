@@ -10549,7 +10549,7 @@ window.generateReport = function() {
                 ${reportHTML}
                 <div class="no-print" style="text-align: center; margin-top: 30px;">
                     <button class="print-button" onclick="window.print()">인쇄하기</button>
-                    <button class="print-button" style="background-color: #F2B705; color: #000; font-weight: bold; padding: 15px 40px; font-size: 18px;" onclick="if(confirm('정식 구조계산서 의뢰\\n\\n📞 010-7970-2108\\n✉️ fc112@naver.com\\n💬 카카오톡으로 문의하시겠습니까?')) { window.open('https://pf.kakao.com/_xovuVG/chat', '_blank'); }">📋 구조기술사 의뢰하기</button>
+                    <button class="print-button" style="background-color: #F2B705; color: #000; font-weight: bold; padding: 15px 40px; font-size: 18px;" onclick="if(window.opener&&window.opener.GPReviewCTA){window.opener.GPReviewCTA.go('report');}else{window.open('https://pf.kakao.com/_xovuVG/chat','_blank');}">📋 구조기술사 의뢰하기</button>
                     <button class="print-button" onclick="window.close()">창 닫기</button>
                 </div>
             </body>
@@ -10860,5 +10860,6 @@ window.resetAll = function() {
     </script>
 <script>(function(){var y=new Date().getFullYear();document.querySelectorAll('.gp-year').forEach(function(e){e.textContent=y});})();</script>
 <script src="gp-share.js"></script><script>GPShare.init({title:'시스템 동바리 간편 구조계산',after:'.result-table',mode:'struct',own:true});</script>
+<script src="gp-review-cta.js"></script><script>GPReviewCTA.init({type:'동바리',title:'시스템 동바리 간편 구조계산'});</script>
 </body>
 </html>

@@ -653,17 +653,7 @@
                 }
             };
             
-            setInterval(() => {
-                if (window.outerHeight - window.innerHeight > threshold || 
-                    window.outerWidth - window.innerWidth > threshold) {
-                    if (!devtools.open) {
-                        emitEvent(true);
-                        devtools.open = true;
-                    }
-                } else {
-                    devtools.open = false;
-                }
-            }, 500);
+            // (창 크기로 개발자 도구를 판정하던 감시는 즐겨찾기 바·사이드 패널·확대 배율을 쓰는 일반 사용자도 막아서 뺌 — 2026-12-06)
             
             // 키보드 단축키 차단
             document.addEventListener('keydown', function(e) {

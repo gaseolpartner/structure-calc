@@ -3404,17 +3404,7 @@ ${reviewTable}
                 }
             };
             
-            setInterval(() => {
-                if (window.outerHeight - window.innerHeight > threshold || 
-                    window.outerWidth - window.innerWidth > threshold) {
-                    if (!devtools.open) {
-                        emitEvent(true, null);
-                        devtools.open = true;
-                    }
-                } else {
-                    devtools.open = false;
-                }
-            }, 500);
+            // (창 크기로 개발자 도구를 판정하던 감시는 즐겨찾기 바·사이드 패널·확대 배율을 쓰는 일반 사용자도 막아서 뺌 — 2026-12-06)
             
             // 첫 구조물 초기화
             structures.push({});
@@ -3498,6 +3488,7 @@ ${reviewTable}
     </script>
 <script>(function(){var y=new Date().getFullYear();document.querySelectorAll('.gp-year').forEach(function(e){e.textContent=y});})();</script>
 <script src="gp-share.js"></script><script>GPShare.init({title:'시스템 비계 간편 구조계산',after:'.result-table',mode:'struct',own:true});</script>
+<script src="gp-review-cta.js"></script><script>GPReviewCTA.init({type:'비계',title:'시스템 비계 간편 구조계산',heightId:'install-height'});</script>
 </body>
 </html>
 <!--
