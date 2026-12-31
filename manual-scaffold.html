@@ -881,7 +881,7 @@ th{background:#1B1B1B !important;color:#fff !important}
                         </tr>
                         <tr>
                             <td>기본간격</td>
-                            <td>1817mm</td>
+                            <td>1829mm</td>
                             <td>1817mm</td>
                         </tr>
                     </tbody>
@@ -922,7 +922,7 @@ th{background:#1B1B1B !important;color:#fff !important}
                 <h2>3. 주요 기능</h2>
                 
                 <h3>자동 안전성 검토</h3>
-                <p>프로그램은 다음 5가지 항목을 실시간으로 검토합니다:</p>
+                <p>프로그램은 다음 6가지 항목을 실시간으로 검토합니다:</p>
                 
                 <table>
                     <thead>
@@ -936,12 +936,12 @@ th{background:#1B1B1B !important;color:#fff !important}
                         <tr>
                             <td>수직재 압축응력</td>
                             <td>수직 부재의 압축응력 검토</td>
-                            <td>355 MPa 이하</td>
+                            <td>237 MPa 이하 (355 MPa ÷ 1.5)</td>
                         </tr>
                         <tr>
                             <td>수평재 휨하중</td>
                             <td>수평 부재의 휨 저항력 검토</td>
-                            <td>11.9 kN 이하 (시스템)</td>
+                            <td>띠장 간격별 허용하중 이하 (1829mm일 때 11.9 kN)</td>
                         </tr>
                         <tr>
                             <td>작업발판 휨강도</td>
@@ -951,12 +951,17 @@ th{background:#1B1B1B !important;color:#fff !important}
                         <tr>
                             <td>벽이음 인장력</td>
                             <td>벽이음철물의 인장력 검토</td>
-                            <td>37.2 kN 이하</td>
+                            <td>9.81 kN 이하</td>
                         </tr>
                         <tr>
                             <td>수직재 1본의 하중</td>
                             <td>안전율 3.0 적용</td>
                             <td>허용하중/3.0 이하</td>
+                        </tr>
+                        <tr>
+                            <td>대각재 압축응력</td>
+                            <td>좌굴을 고려한 압축응력 검토</td>
+                            <td>좌굴 허용응력 이하</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1003,7 +1008,7 @@ th{background:#1B1B1B !important;color:#fff !important}
                     <li>안전인증을 받은 규격화된 제품</li>
                     <li>수직재 허용하중: 42.5 kN</li>
                     <li>연결부 높이: 1725mm</li>
-                    <li>기본 수평간격: 1817mm</li>
+                    <li>기본 수평간격: 1829mm</li>
                 </ul>
                 
                 <h4>사용 방법</h4>
@@ -1046,14 +1051,14 @@ th{background:#1B1B1B !important;color:#fff !important}
                 <h3>설치 간격</h3>
                 <h4>띠장 방향 간격 (수평간격)</h4>
                 <ul>
-                    <li>일반적으로 1817mm 사용</li>
+                    <li>일반적으로 시스템 비계 1829mm, 강관 비계 1817mm 사용</li>
                     <li>하중이 클 경우 간격 축소</li>
                     <li>최소 300mm ~ 최대 3000mm</li>
                 </ul>
                 
                 <h4>장선 방향 간격</h4>
                 <ul>
-                    <li>일반적으로 902mm 사용</li>
+                    <li>일반적으로 시스템 비계 914mm, 강관 비계 902mm 사용</li>
                     <li>발판 규격에 맞춰 조정</li>
                     <li>최소 300mm ~ 최대 1200mm</li>
                 </ul>

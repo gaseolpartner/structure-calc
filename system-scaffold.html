@@ -1281,7 +1281,7 @@ body{height:100vh}
     <td>9.81 kN</td>
     <td id="tie-status" class="status-ok">OK</td>
 </tr>
-                            <<tr>
+                            <tr>
     <td>수직재 1본의 하중</td>
     <td id="vertical-load">15.54 kN</td>
     <td id="vertical-allow-load">14.2 kN</td>
@@ -1658,7 +1658,7 @@ body{height:100vh}
             "용인": 26, "울릉": 40, "울산": 34, "울주": 34, "울진": 30, "원주": 24, "음성": 24, "의령": 24,
             "의성": 24, "의왕": 26, "의정부": 26, "이천": 24, "익산": 28, "인제": 30, "인천": 28, "임실": 24,
             "장성": 26, "장수": 24, "장흥": 34, "전주": 26, "정선": 30, "정읍": 24, "제주": 44, "제천": 24,
-            "증평": 24, "진도": 34, "진안": 24, "진주": 26, "진천": 26, "창령": 26, "창원": 30, "천안": 24,
+            "증평": 24, "진도": 34, "진안": 24, "진주": 26, "진천": 26, "창녕": 26, "창원": 30, "천안": 24,
             "철원": 24, "청도": 28, "청송": 28, "청양": 24, "청원": 30, "청주": 30, "추풍령": 24, "춘천": 24,
             "칠곡": 26, "태백": 24, "태안": 34, "통영": 36, "파주": 26, "평창": 24, "평택": 28, "포천": 26,
             "포항": 36, "하남": 26, "하동": 28, "함안": 26, "함양": 24, "함평": 30, "합천": 24, "해남": 36,
@@ -1703,7 +1703,7 @@ body{height:100vh}
     material: 'STK500',
     allowStress: 237,  // 추가됨 (안전율 1.5 적용)
     unitWeight: 0.01798,  // kN/m
-    radiusOfGyration: 11.8  // mm (회전반경 추가)
+    radiusOfGyration: 11.3  // mm (√(34.0²+30.0²)÷4)
 },
                 connectionHeight: 1725,
                 defaultHorizontalSpacing: 1829,
@@ -1736,7 +1736,7 @@ defaultJoistSpacing: 914,
     material: 'STK500',
     allowStress: 237,  // 추가됨 (안전율 1.5 적용)
     unitWeight: 0.02626,  // kN/m
-    radiusOfGyration: 16.8  // mm (회전반경 추가)
+    radiusOfGyration: 16.4  // mm (√(48.6²+44.0²)÷4)
 },
                 connectionHeight: 2000,
                 defaultHorizontalSpacing: 1817,
@@ -1747,17 +1747,18 @@ defaultJoistSpacing: 914,
         
         // 수평재 허용 휨하중 계산 함수
         function getHorizontalAllowableLoad(spacing) {
-            // 가장 가까운 규격 찾기
-            const spacings = Object.keys(horizontalAllowableLoads).map(Number).sort((a, b) => b - a);
+            // 입력 간격이 규격 사이면 한 단계 큰(= 허용하중이 작은) 규격을 쓴다
+            const spacings = Object.keys(horizontalAllowableLoads).map(Number).sort((a, b) => a - b);
             
             for (let i = 0; i < spacings.length; i++) {
-                if (spacing >= spacings[i]) {
+                if (spacing <= spacings[i]) {
                     return horizontalAllowableLoads[spacings[i]];
                 }
             }
             
-            // 최소값보다 작은 경우 최대 허용하중 사용
-            return horizontalAllowableLoads[305];
+            // 표의 최대 규격(1829mm)보다 길면 같은 비율(허용하중 × 길이 일정)로 줄인다
+            const maxSpacing = spacings[spacings.length - 1];
+            return horizontalAllowableLoads[maxSpacing] * maxSpacing / spacing;
         }
         
         // 타입 선택
@@ -1898,13 +1899,47 @@ const diagonalSpan = document.getElementById('diagonal-span').value;
 document.getElementById('diagonal-span-display').textContent = diagonalSpan + '스팬 마다';
 }
         
+        // 숫자 입력칸 가운데 빈칸이거나 범위를 벗어난 첫 칸
+        function findBadInput() {
+            const ids = ['horizontal-spacing', 'joist-spacing', 'wind-speed', 'install-height',
+                'install-width', 'tie-horizontal-spacing', 'tie-vertical-spacing'];
+            return ids.map(id => document.getElementById(id)).find(el => {
+                const v = parseFloat(el.value);
+                return isNaN(v) || v < parseFloat(el.min) || v > parseFloat(el.max);
+            }) || null;
+        }
+        
+        // 입력이 잘못됐을 때: 앞 계산의 OK가 남지 않게 결과를 모두 비운다
+        function showInputError(input) {
+            const label = input.closest('.control-group').querySelector('.control-label').textContent;
+            ['vertical', 'horizontal', 'deck', 'tie', 'vertical-load', 'diagonal'].forEach(name => {
+                const el = document.getElementById(name + '-status');
+                el.textContent = '-';
+                el.className = 'status-ng';
+            });
+            ['vertical-stress', 'horizontal-load', 'deck-strength', 'tie-tension', 'vertical-load',
+                'diagonal-stress', 'stress-ratio', 'safety-factor', 'design-grade'].forEach(id => {
+                document.getElementById(id).textContent = '-';
+            });
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.className = 'error-message';
+            statusMessage.innerHTML = '<strong>⚠️ 입력값을 확인해 주세요</strong><br>' +
+                label + ': ' + input.min + '~' + input.max + ' 사이 값을 넣어 주세요.';
+        }
+        
         // 계산 업데이트
         function updateCalculations() {
-            const height = parseFloat(document.getElementById('install-height').value) || 30.7;
-            const width = parseFloat(document.getElementById('install-width').value) || 1.0;
+            // 빈칸이나 범위를 벗어난 값이면 다른 값으로 바꿔 계산하지 않고 멈춘다
+            const badInput = findBadInput();
+            if (badInput) {
+                showInputError(badInput);
+                return;
+            }
+            const height = parseFloat(document.getElementById('install-height').value);
+            const width = parseFloat(document.getElementById('install-width').value);
             const workLoadType = parseInt(document.getElementById('work-load').value);
             const workLayers = parseInt(document.getElementById('work-layers').value);
-            const windSpeed = parseInt(document.getElementById('wind-speed').value);
+            const windSpeed = parseFloat(document.getElementById('wind-speed').value);
             const exposure = document.getElementById('exposure-category').value;
             const safetyNetRatio = parseFloat(document.getElementById('safety-net-ratio').value);
             
@@ -2038,11 +2073,7 @@ function calculateBucklingStress(slenderness, Fy = 355) {
     // KDS 14 31 10 기준 적용
     const E = 205000; // 탄성계수 (MPa)
     
-    // 세장비 제한 (대각재는 압축재로 200 이하)
-    if (slenderness > 200) {
-        slenderness = 200;
-    }
-    
+    // 세장비가 200을 넘어도 실제 값으로 허용응력을 낸다 (200으로 줄이면 허용응력이 커짐)
     // 좌굴계수 계산
     const lambda_c = slenderness / Math.PI * Math.sqrt(Fy / E);
     
@@ -2086,8 +2117,8 @@ function calculateDiagonalStress(windLoad, spec) {
     // 대각재가 받는 수평하중 (엑셀 방식)
     const horizontalLoad = totalDesignLoad * (joistSpacing/1000) * (horizontalSpacing/1000) * diagonalSpan * 0.05;
     
-    // 축력 = 수평하중 / sin(각도)
-    const diagonalForce = horizontalLoad / Math.sin(angle);
+    // 축력 = 수평하중 / cos(각도)  (각도는 수평면에서 잰 값)
+    const diagonalForce = horizontalLoad / Math.cos(angle);
     
     // 응력 계산
     const d = spec.diagonal.diameter;
@@ -2200,7 +2231,16 @@ document.getElementById('diagonal-status').className = diagonalStressOK ? 'statu
 
 // 전체 상태
 const allOK = verticalOK && horizontalOK && deckOK && tensionOK && verticalLoadOK && diagonalStressOK;
-updateOverallStatus(allOK, vertical, horizontalLoad, spec, horizontalAllowable);
+// 응력비는 여섯 항목 모두에서 가장 큰 값으로 낸다
+const ratios = [
+    vertical / spec.vertical.allowStress,
+    horizontalLoad / horizontalAllowable,
+    deckStrength / deckAllowable,
+    tension / 9.81,
+    verticalLoad.total / allowableWithSafety,
+    diagonalResult.stress / diagonalResult.allowableStress
+];
+updateOverallStatus(allOK, Math.max(...ratios) * 100);
         }
         
         // 수직재 하중 상세 업데이트
@@ -2221,7 +2261,7 @@ updateOverallStatus(allOK, vertical, horizontalLoad, spec, horizontalAllowable);
         }
         
        // 전체 상태 업데이트
-function updateOverallStatus(safe, verticalStress, horizontalLoad, spec, horizontalAllowable) {
+function updateOverallStatus(safe, stressRatio) {
    const statusMessage = document.getElementById('statusMessage');
    const reportButton = document.querySelector('.report-button');
    
@@ -2234,13 +2274,8 @@ function updateOverallStatus(safe, verticalStress, horizontalLoad, spec, horizon
            reportButton.disabled = false;
        }
        
-       // 응력비 계산
-       const stressRatio = Math.max(
-           verticalStress / spec.vertical.allowStress, 
-           horizontalLoad / horizontalAllowable
-       ) * 100;
        document.getElementById('stress-ratio').textContent = stressRatio.toFixed(0) + '%';
-       document.getElementById('safety-factor').textContent = (100 / stressRatio).toFixed(1);
+       document.getElementById('safety-factor').textContent = (100 / stressRatio).toFixed(2);
        document.getElementById('design-grade').textContent = 
            stressRatio < 40 ? 'A+' : stressRatio < 60 ? 'A' : stressRatio < 80 ? 'B' : 'C';
    } else {
@@ -2397,7 +2432,7 @@ function showProjectModal() {
         workLoad: workLoadText,
         workLoadValue: workLoadValue,
         workLayers: parseInt(document.getElementById('work-layers').value),
-        windSpeed: parseInt(document.getElementById('wind-speed').value),
+        windSpeed: parseFloat(document.getElementById('wind-speed').value),
         installHeight: parseFloat(document.getElementById('install-height').value),
         installWidth: parseFloat(document.getElementById('install-width').value),
         safetyNetRatio: parseFloat(document.getElementById('safety-net-ratio').value),
@@ -2436,6 +2471,7 @@ diagonalStress: document.getElementById('diagonal-stress').textContent
             document.getElementById('safety-net-ratio').value = struct.data.safetyNetRatio;
             document.getElementById('exposure-category').value = struct.data.exposureCategory;
             document.getElementById('region-select').value = struct.data.region || '';
+            document.getElementById('wind-speed').readOnly = !!struct.data.region;
             document.getElementById('tie-horizontal-spacing').value = struct.data.tieHorizontalSpacing;
 document.getElementById('tie-vertical-spacing').value = struct.data.tieVerticalSpacing;
 
@@ -2506,10 +2542,12 @@ updateCalculations();
             
             if (!confirm('이 구조물을 삭제하시겠습니까?')) return;
             
+            saveCurrentStructure();
             structures.splice(index, 1);
             
-            if (currentStructureIndex >= structures.length) {
-                currentStructureIndex = structures.length - 1;
+            // 지운 탭이 보던 탭보다 앞이면 번호를 하나 당긴다
+            if (index < currentStructureIndex || currentStructureIndex >= structures.length) {
+                currentStructureIndex = Math.max(0, currentStructureIndex - 1);
             }
             
             loadStructure(currentStructureIndex);
@@ -2552,6 +2590,8 @@ updateCalculations();
                 
                 tab.onclick = (e) => {
                     if (!e.target.classList.contains('structure-tab-close')) {
+                        if (index === currentStructureIndex) return;
+                        saveCurrentStructure(); // 보던 구조물의 값을 저장한 뒤 넘어간다
                         loadStructure(index);
                     }
                 };
@@ -2605,6 +2645,7 @@ updateCalculations();
             document.getElementById('region-select').value = '서울';
             document.getElementById('tie-horizontal-spacing').value = spec.defaultHorizontalSpacing;
             document.getElementById('tie-vertical-spacing').value = '3800';
+            document.getElementById('diagonal-span').value = '8';
             
             structures.push({});
             updateCalculations();
@@ -2620,6 +2661,7 @@ updateCalculations();
         // 요약에서 구조물 불러오기
         function loadStructureFromSummary(index) {
             closeSummaryModal();
+            if (index === currentStructureIndex) return;
             loadStructure(index);
         }
         
@@ -2709,6 +2751,18 @@ if (typeof gtag !== 'undefined') {
 
         // 보고서 생성
         function generateReport() {
+            const badInput = findBadInput();
+            if (badInput) {
+                showInputError(badInput);
+                alert('입력값이 비었거나 범위를 벗어나 보고서를 만들 수 없습니다.\n입력값을 확인해 주세요.');
+                return;
+            }
+            const checkNames = {
+                'vertical-status': '수직재 압축응력', 'horizontal-status': '수평재 휨하중',
+                'deck-status': '작업발판 휨강도', 'tie-status': '벽이음 인장력',
+                'vertical-load-status': '수직재 1본의 하중', 'diagonal-status': '대각재 압축응력'
+            };
+            const ngList = Object.keys(checkNames).filter(id => document.getElementById(id).textContent !== 'OK').map(id => checkNames[id]);
             const reportContent = document.getElementById('reportContent');
             const height = parseFloat(document.getElementById('install-height').value);
             const width = parseFloat(document.getElementById('install-width').value);
@@ -2892,8 +2946,7 @@ if (typeof gtag !== 'undefined') {
                                 <td>${document.getElementById('deck-status').textContent}</td>
                             </tr>
                             <tr>
-    <tr>
-    <td>벽이음 압축력</td>
+    <td>벽이음 인장력</td>
     <td>${document.getElementById('tie-tension').textContent}</td>
     <td>9.81 kN</td>
     <td>${(9.81 / parseFloat(document.getElementById('tie-tension').textContent)).toFixed(2)}</td>
@@ -2903,7 +2956,7 @@ if (typeof gtag !== 'undefined') {
     <td>수직재 1본의 하중</td>
     <td>${document.getElementById('vertical-load').textContent}</td>
     <td>${document.getElementById('vertical-allow-load').textContent}</td>
-    <td>${(parseFloat(document.getElementById('vertical-allow-load').textContent) / parseFloat(document.getElementById('vertical-load').textContent)).toFixed(2)} (필요: 3.0)</td>
+    <td>${(spec.vertical.allowLoad / parseFloat(document.getElementById('vertical-load').textContent)).toFixed(2)} (필요: 3.0)</td>
     <td>${document.getElementById('vertical-load-status').textContent}</td>
 </tr>
 <tr>
@@ -2913,11 +2966,14 @@ if (typeof gtag !== 'undefined') {
     <td>${(parseFloat(document.getElementById('diagonal-allowable').textContent) / parseFloat(document.getElementById('diagonal-stress').textContent)).toFixed(2)}</td>
     <td>${document.getElementById('diagonal-status').textContent}</td>
 </tr>
+                        </tbody>
+                    </table>
+                </div>
 <div class="report-section">
     <h2>5-1. 대각재 검토 상세</h2>
     <p><strong>대각재가 받는 하중 (Ph) 계산</strong></p>
     <p>Ph = 설계하중 × 장선방향 × 띠장방향 × 대각재설치간격 × 5%</p>
-    <p>Ph = ${parseFloat(document.getElementById('dead-load').textContent) + parseFloat(document.getElementById('live-load').textContent) + parseFloat(document.getElementById('wind-load').textContent)} kN/m² × ${parseInt(document.getElementById('joist-spacing').value)/1000} m × ${parseInt(document.getElementById('horizontal-spacing').value)/1000} m × ${document.getElementById('diagonal-span').value} 스팬 × 5%</p>
+    <p>Ph = ${(parseFloat(document.getElementById('dead-load').textContent) + parseFloat(document.getElementById('live-load').textContent) + parseFloat(document.getElementById('wind-load').textContent)).toFixed(2)} kN/m² × ${parseInt(document.getElementById('joist-spacing').value)/1000} m × ${parseInt(document.getElementById('horizontal-spacing').value)/1000} m × ${document.getElementById('diagonal-span').value} 스팬 × 5%</p>
     <p>Ph = ${((parseFloat(document.getElementById('dead-load').textContent) + parseFloat(document.getElementById('live-load').textContent) + parseFloat(document.getElementById('wind-load').textContent)) * (parseInt(document.getElementById('joist-spacing').value)/1000) * (parseInt(document.getElementById('horizontal-spacing').value)/1000) * parseInt(document.getElementById('diagonal-span').value) * 0.05).toFixed(3)} kN</p>
     <p style="margin-top: 10px;"><em>※ 5%는 수평하중 비율로, 대각재가 전체 수평하중의 5%를 분담</em></p>
 </div>
@@ -2968,7 +3024,9 @@ if (typeof gtag !== 'undefined') {
                 </div>
                 
                 <div class="report-section" style="margin-top: 40px; text-align: center; border-top: 2px solid #333; padding-top: 20px;">
-                    <p><strong>종합 검토 결과: 모든 구조 조건 만족 (참고용)</strong></p>
+                    ${ngList.length
+                        ? `<p style="color: #ff0000;"><strong>종합 검토 결과: 기준 미달 (NG) — ${ngList.join(', ')}</strong></p>`
+                        : '<p><strong>종합 검토 결과: 모든 구조 조건 만족 (참고용)</strong></p>'}
                     <p>응력비: ${document.getElementById('stress-ratio').textContent}</p>
                     <p>안전율: ${document.getElementById('safety-factor').textContent}</p>
                     <p>설계등급: ${document.getElementById('design-grade').textContent}</p>
@@ -2990,7 +3048,6 @@ if (typeof gtag !== 'undefined') {
                         </thead>
                         <tbody>
                             <tr>
-    <tr>
     <td>대각재</td>
     <td>${document.getElementById('diagonal-span').value}스팬마다</td>
     <td>비계 외측면</td>
@@ -3137,7 +3194,7 @@ if (typeof gtag !== 'undefined') {
    - 고정방법: M12 앵커볼트
    
 6. 가새재 설치
-   - 대각재: 8스팬마다 설치
+   - 대각재: ${struct.data.diagonalSpan || 8}스팬마다 설치
    - 수평가새: 최상단 및 5단마다 설치
    
 7. 안전설비
@@ -3430,10 +3487,7 @@ ${reviewTable}
                     });
                     
                     element.addEventListener('change', function() {
-                        updateSpecDisplay();
-                        updateCalculations();
-                        
-                        // 설치 높이 변경 시 작업가능층수 제한
+                        // 설치 높이 변경 시 작업가능층수 제한 (층수를 먼저 정한 뒤 계산해야 화면 값과 결과가 맞는다)
                         if (id === 'install-height') {
                             const height = parseFloat(this.value);
                             const workLayersSelect = document.getElementById('work-layers');
@@ -3456,6 +3510,9 @@ ${reviewTable}
                                 });
                             }
                         }
+                        
+                        updateSpecDisplay();
+                        updateCalculations();
                     });
                 }
             });
