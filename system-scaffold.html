@@ -1006,8 +1006,8 @@ body{height:100vh}
  .selection-screen .company-name{font-size:18px}
  .selection-screen .copyright-notice{position:static;transform:none;margin:18px auto 0;max-width:100%}
 }
-@media(max-width:768px){
- /* 휴대폰: 제목·단추·회사 정보가 입력칸과 결과 위로 겹치지 않게 위에서 아래로 차례로 놓는다 */
+@media screen and (max-width:1000px){
+ /* 휴대폰·태블릿: 제목·단추·회사 정보가 입력칸과 결과 위로 겹치지 않게 위에서 아래로 차례로 놓는다 */
  .workspace.active{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
  .workspace .company-header{position:static;transform:none;margin:14px 12px 10px}
  .workspace .company-name{font-size:18px}
@@ -1016,6 +1016,16 @@ body{height:100vh}
  .workspace .monitor{display:block;overflow:visible;margin:12px;max-width:none}
  .workspace .monitor .monitor-content{height:auto;overflow:visible;padding:14px}
  .workspace .footer-info{position:static;transform:none;padding:8px 16px 32px}
+}
+@media screen and (min-width:1001px){
+ /* PC: 제목·단추 줄, 입력과 결과 두 칸, 회사 정보를 각각 제자리에 놓아 서로 겹치지 않게 한다 */
+ .workspace.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(480px,1fr) auto;overflow-y:auto}
+ .workspace .company-header{position:static;transform:none;grid-area:1/1/2/3;align-self:center;margin:12px 0 8px}
+ .workspace .back-button{position:relative;top:auto;left:auto;grid-area:1/1/2/2;justify-self:start;align-self:center;margin:12px 20px 8px}
+ .workspace .toolbar{position:static;grid-area:2/1/3/3;justify-content:flex-end;flex-wrap:wrap;margin:0 20px}
+ .workspace .monitor{grid-row:3;min-height:0;margin:12px 20px}
+ .workspace .monitor .monitor-content{min-height:0}
+ .workspace .footer-info{position:static;transform:none;grid-area:4/1/5/3;padding:0 20px 14px}
 }
 </style>
 </head>
@@ -1773,10 +1783,16 @@ defaultJoistSpacing: 914,
             return horizontalAllowableLoads[maxSpacing] * maxSpacing / spacing;
         }
         
+        // 돌아가기를 누를 때 보고 있던 비계 종류
+        let leftType = null;
+        
         // 타입 선택
         function selectType(type) {
             console.log('selectType 함수 호출됨:', type);
             try {
+                // 돌아가기 뒤 같은 종류를 다시 고르면 넣어 둔 값을 그대로 둔다
+                const keepInputs = leftType === type;
+                leftType = null;
                 currentType = type;
                 document.getElementById('selectionScreen').style.display = 'none';
                 document.getElementById('workspace').classList.add('active');
@@ -1786,13 +1802,17 @@ defaultJoistSpacing: 914,
                 document.getElementById('scaffold-type-display').value = spec.name;
                 
                 // 기본값 설정
-                document.getElementById('horizontal-spacing').value = spec.defaultHorizontalSpacing;
-                document.getElementById('joist-spacing').value = spec.defaultJoistSpacing;
+                if (!keepInputs) {
+                    document.getElementById('horizontal-spacing').value = spec.defaultHorizontalSpacing;
+                    document.getElementById('joist-spacing').value = spec.defaultJoistSpacing;
+                }
                 
                 // 높이에 따른 작업가능층수 설정
                 const height = parseFloat(document.getElementById('install-height').value);
                 const workLayersSelect = document.getElementById('work-layers');
-                if (height > 25) {
+                if (keepInputs) {
+                    // 고른 층수를 그대로 둔다
+                } else if (height > 25) {
                     workLayersSelect.value = '1';
                 } else if (height > 15) {
                     workLayersSelect.value = '2';
@@ -1857,12 +1877,24 @@ defaultJoistSpacing: 914,
 
         // 돌아가기
         function goBack() {
+            leftType = currentType;
             document.getElementById('workspace').classList.remove('active');
             document.getElementById('selectionScreen').style.display = 'flex';
         }
         
+        // 설치 높이에 맞춰 고를 수 있는 작업층수를 정한다 (15m 이하 3개층, 25m 이하 2개층, 그 위 1개층)
+        function limitWorkLayers() {
+            const height = parseFloat(document.getElementById('install-height').value);
+            const maxLayers = height > 25 ? 1 : height > 15 ? 2 : 3;
+            document.querySelectorAll('#work-layers option').forEach(opt => {
+                opt.disabled = parseInt(opt.value) > maxLayers;
+            });
+            return maxLayers;
+        }
+        
         // 사양 표시 업데이트
         function updateSpecDisplay() {
+            limitWorkLayers();
             const spec = scaffoldSpecs[currentType];
             const horizontalSpacing = parseInt(document.getElementById('horizontal-spacing').value) || spec.defaultHorizontalSpacing;
             const joistSpacing = parseInt(document.getElementById('joist-spacing').value) || spec.defaultJoistSpacing;
@@ -1944,6 +1976,8 @@ document.getElementById('diagonal-span-display').textContent = diagonalSpan + '�
         
         // 계산 업데이트
         function updateCalculations() {
+            // 탭을 옮기거나 저장한 것을 불러와도 허용값과 오른쪽 상세가 지금 입력값을 따르게 한다
+            updateSpecDisplay();
             // 빈칸이나 범위를 벗어난 값이면 다른 값으로 바꿔 계산하지 않고 멈춘다
             const badInput = findBadInput();
             if (badInput) {
@@ -2212,7 +2246,7 @@ function updateStressDisplay(vertical, horizontalLoad, deckStrength, tension, ve
             document.getElementById('horizontal-status').className = horizontalOK ? 'status-ok' : 'status-ng';
             
             // 작업발판 휨강도
-            const deckAllowable = parseFloat(document.getElementById('deck-allowable').textContent);
+            const deckAllowable = horizontalSpacing / 1000 * 11; // 화면 글자가 아니라 지금 간격으로 계산한다
             document.getElementById('deck-strength').textContent = deckStrength.toFixed(1) + ' kN';
             const deckOK = deckStrength < deckAllowable;
             document.getElementById('deck-status').textContent = deckOK ? 'OK' : 'NG';
@@ -3508,26 +3542,9 @@ ${reviewTable}
                     element.addEventListener('change', function() {
                         // 설치 높이 변경 시 작업가능층수 제한 (층수를 먼저 정한 뒤 계산해야 화면 값과 결과가 맞는다)
                         if (id === 'install-height') {
-                            const height = parseFloat(this.value);
                             const workLayersSelect = document.getElementById('work-layers');
-                            
-                            if (height > 25) {
-                                workLayersSelect.value = '1';
-                                workLayersSelect.querySelectorAll('option').forEach(opt => {
-                                    opt.disabled = opt.value !== '1';
-                                });
-                            } else if (height > 15) {
-                                if (workLayersSelect.value === '3') {
-                                    workLayersSelect.value = '2';
-                                }
-                                workLayersSelect.querySelectorAll('option').forEach(opt => {
-                                    opt.disabled = opt.value === '3';
-                                });
-                            } else {
-                                workLayersSelect.querySelectorAll('option').forEach(opt => {
-                                    opt.disabled = false;
-                                });
-                            }
+                            const maxLayers = limitWorkLayers();
+                            if (parseInt(workLayersSelect.value) > maxLayers) workLayersSelect.value = String(maxLayers);
                         }
                         
                         updateSpecDisplay();
