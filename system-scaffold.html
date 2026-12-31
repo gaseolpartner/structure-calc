@@ -1006,6 +1006,17 @@ body{height:100vh}
  .selection-screen .company-name{font-size:18px}
  .selection-screen .copyright-notice{position:static;transform:none;margin:18px auto 0;max-width:100%}
 }
+@media(max-width:768px){
+ /* 휴대폰: 제목·단추·회사 정보가 입력칸과 결과 위로 겹치지 않게 위에서 아래로 차례로 놓는다 */
+ .workspace.active{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .workspace .company-header{position:static;transform:none;margin:14px 12px 10px}
+ .workspace .company-name{font-size:18px}
+ .workspace .back-button{position:static;display:block;margin:0 12px 10px}
+ .workspace .toolbar{position:static;max-width:none;margin:0 12px 4px;gap:8px;justify-content:flex-start}
+ .workspace .monitor{display:block;overflow:visible;margin:12px;max-width:none}
+ .workspace .monitor .monitor-content{height:auto;overflow:visible;padding:14px}
+ .workspace .footer-info{position:static;transform:none;padding:8px 16px 32px}
+}
 </style>
 </head>
 <body oncontextmenu="return false" ondragstart="return false" onselectstart="return false">
@@ -1342,6 +1353,7 @@ body{height:100vh}
                                 <p class="analysis-value animate-change" id="design-grade">A+</p>
                             </div>
                         </div>
+                        <p id="governing-check" style="margin-top: 12px; text-align: center; font-size: 13px; color: #ccc;"></p>
                     </div>
                 </div>
                 
@@ -1793,6 +1805,7 @@ defaultJoistSpacing: 914,
                 
                 updateSpecDisplay();
                 updateCalculations();
+                updateStructureTabs();
                 
                 // Google Analytics 추적
                 if (typeof gtag !== 'undefined') {
@@ -1810,6 +1823,8 @@ defaultJoistSpacing: 914,
         // 지역 선택 드롭다운 초기화
         function initializeRegionSelect() {
             const regionSelect = document.getElementById('region-select');
+            // 이미 고른 지역이 있으면(돌아가기 뒤 다시 들어온 경우) 그대로 둔다
+            const chosen = regionSelect.options.length > 1 ? regionSelect.value : '서울';
             regionSelect.innerHTML = '<option value="">직접 입력</option>';
             
             // 지역을 가나다순으로 정렬
@@ -1821,8 +1836,7 @@ defaultJoistSpacing: 914,
                 regionSelect.appendChild(option);
             });
             
-            // 서울을 기본값으로 설정
-            regionSelect.value = '서울';
+            regionSelect.value = chosen;
             updateWindSpeed();
         }
         
@@ -1921,6 +1935,7 @@ document.getElementById('diagonal-span-display').textContent = diagonalSpan + '�
                 'diagonal-stress', 'stress-ratio', 'safety-factor', 'design-grade'].forEach(id => {
                 document.getElementById(id).textContent = '-';
             });
+            document.getElementById('governing-check').textContent = '';
             const statusMessage = document.getElementById('statusMessage');
             statusMessage.className = 'error-message';
             statusMessage.innerHTML = '<strong>⚠️ 입력값을 확인해 주세요</strong><br>' +
@@ -2232,15 +2247,17 @@ document.getElementById('diagonal-status').className = diagonalStressOK ? 'statu
 // 전체 상태
 const allOK = verticalOK && horizontalOK && deckOK && tensionOK && verticalLoadOK && diagonalStressOK;
 // 응력비는 여섯 항목 모두에서 가장 큰 값으로 낸다
-const ratios = [
-    vertical / spec.vertical.allowStress,
-    horizontalLoad / horizontalAllowable,
-    deckStrength / deckAllowable,
-    tension / 9.81,
-    verticalLoad.total / allowableWithSafety,
-    diagonalResult.stress / diagonalResult.allowableStress
-];
-updateOverallStatus(allOK, Math.max(...ratios) * 100);
+const ratios = {
+    '수직재 압축응력': vertical / spec.vertical.allowStress,
+    '수평재 휨하중': horizontalLoad / horizontalAllowable,
+    '작업발판 휨강도': deckStrength / deckAllowable,
+    '벽이음 인장력': tension / 9.81,
+    '수직재 1본의 하중': verticalLoad.total / allowableWithSafety,
+    '대각재 압축응력': diagonalResult.stress / diagonalResult.allowableStress
+};
+const governing = Object.keys(ratios).reduce((a, b) => ratios[b] > ratios[a] ? b : a);
+document.getElementById('governing-check').textContent = '가장 빠듯한 항목: ' + governing + ' (허용값의 ' + (ratios[governing] * 100).toFixed(0) + '%)';
+updateOverallStatus(allOK, ratios[governing] * 100);
         }
         
         // 수직재 하중 상세 업데이트
@@ -2578,7 +2595,9 @@ updateCalculations();
                     tab.classList.add('active');
                 }
                 
-                const typeName = struct.type === 'system-scaffold' ? '시스템' : '강관';
+                // 보고 있는 구조물은 아직 저장 전일 수 있으므로 지금 고른 종류로 표시한다
+                const type = index === currentStructureIndex ? currentType : struct.type;
+                const typeName = type === 'system-scaffold' ? '시스템' : '강관';
                 
                 // 구조물이 1개일 때는 닫기 버튼 숨기기
                 const showClose = structures.length > 1;
@@ -2643,7 +2662,7 @@ updateCalculations();
             document.getElementById('safety-net-ratio').value = '0.3';
             document.getElementById('exposure-category').value = 'C';
             document.getElementById('region-select').value = '서울';
-            document.getElementById('tie-horizontal-spacing').value = spec.defaultHorizontalSpacing;
+            document.getElementById('tie-horizontal-spacing').value = '3658'; // 처음 화면과 같은 값
             document.getElementById('tie-vertical-spacing').value = '3800';
             document.getElementById('diagonal-span').value = '8';
             

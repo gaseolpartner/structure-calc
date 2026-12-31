@@ -1308,6 +1308,17 @@ body{height:100vh}
  .selection-screen .company-name{font-size:18px}
  .selection-screen .copyright-notice{position:static;transform:none;margin:18px auto 0;max-width:100%}
 }
+@media(max-width:768px){
+ /* 휴대폰: 제목·단추·회사 정보가 입력칸과 결과 위로 겹치지 않게 위에서 아래로 차례로 놓는다 */
+ .workspace.active{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .workspace .company-header{position:static;transform:none;margin:14px 12px 10px}
+ .workspace .company-name{font-size:18px}
+ .workspace .back-button{position:static;display:block;margin:0 12px 10px}
+ .workspace .toolbar{position:static;max-width:none;margin:0 12px 4px;gap:8px;justify-content:flex-start}
+ .workspace .monitor{display:block;overflow:visible;margin:12px;max-width:none}
+ .workspace .monitor .monitor-content{height:auto;overflow:visible;padding:14px}
+ .workspace .footer-info{position:static;transform:none;padding:8px 16px 32px}
+}
 </style>
 </head>
 <body oncontextmenu="return false" ondragstart="return false" onselectstart="return false">
