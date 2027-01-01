@@ -2519,7 +2519,7 @@ diagonalStress: document.getElementById('diagonal-stress').textContent
             document.getElementById('wind-speed').value = struct.data.windSpeed;
             document.getElementById('install-height').value = struct.data.installHeight;
             document.getElementById('install-width').value = struct.data.installWidth;
-            document.getElementById('safety-net-ratio').value = struct.data.safetyNetRatio;
+            document.getElementById('safety-net-ratio').value = Number(struct.data.safetyNetRatio).toFixed(1); // 선택칸 값이 '1.0' 꼴이라 1로 넣으면 비어 버린다
             document.getElementById('exposure-category').value = struct.data.exposureCategory;
             document.getElementById('region-select').value = struct.data.region || '';
             document.getElementById('wind-speed').readOnly = !!struct.data.region;
